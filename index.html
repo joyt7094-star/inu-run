@@ -594,7 +594,7 @@
       </div>
     </div>
   </div>
-  <div style="position:absolute; bottom:4px; right:8px; font-size:9px; color:rgba(255,248,231,0.55); z-index:30; pointer-events:none;">v1.1</div>
+  <div style="position:absolute; bottom:4px; right:8px; font-size:9px; color:rgba(255,248,231,0.55); z-index:30; pointer-events:none;">v1.2</div>
 
   <script>
     (() => {
@@ -1921,7 +1921,31 @@
       document.getElementById('goSkinBtn').addEventListener('click', () => { audio.unlock(); openSkinModal(); });
       document.getElementById('closeSkinBtn').addEventListener('click', () => skinOverlay.classList.add('hidden'));
       document.getElementById('backTitleBtn').addEventListener('click', () => {
+        // Reset the scene so the title looks like the initial title screen,
+        // not the frozen game-over moment behind it.
         gameState = 'title';
+        score = 0;
+        distance = 0;
+        section = 1;
+        sectionDamaged = false;
+        lives = maxLives;
+        combo = 0;
+        comboTimer = 0;
+        invulnTimer = 0;
+        dashTimer = 0;
+        magnetTimer = 0;
+        shakeTimer = 0;
+        baseSpeed = 165;
+        currentSpeed = 165;
+        obstacles = [];
+        items = [];
+        particles = [];
+        popups = [];
+        dog.x = Math.floor(vw * (vw < 400 ? 0.22 : 0.18));
+        dog.y = groundY;
+        dog.vy = 0;
+        dog.onGround = true;
+        hud.classList.add('hidden');
         gameOverOverlay.classList.add('hidden');
         titleOverlay.classList.remove('hidden');
         updateTitleStats();
