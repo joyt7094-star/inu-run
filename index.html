@@ -594,6 +594,7 @@
       </div>
     </div>
   </div>
+  <div style="position:absolute; bottom:4px; right:8px; font-size:9px; color:rgba(255,248,231,0.55); z-index:30; pointer-events:none;">v1.1</div>
 
   <script>
     (() => {
@@ -622,7 +623,7 @@
         {
           id: 'poodle',
           name: 'トイプードル',
-          req: 3000,
+          req: 30000,
           body: '#b56c3b',
           belly: '#c98251',
           ear: '#8f4f26',
@@ -636,7 +637,7 @@
         {
           id: 'corgi',
           name: 'コーギー',
-          req: 10000,
+          req: 100000,
           body: '#e69f42',
           belly: '#ffffff',
           ear: '#cf7d2b',
@@ -650,7 +651,7 @@
         {
           id: 'golden',
           name: 'ゴールデン',
-          req: 25000,
+          req: 250000,
           body: '#f2c36b',
           belly: '#fae3b4',
           ear: '#d49d44',
@@ -664,7 +665,7 @@
         {
           id: 'husky',
           name: 'シベリアンハスキー',
-          req: 50000,
+          req: 500000,
           body: '#6e7681',
           belly: '#f4f7fb',
           ear: '#4a5058',
@@ -1246,7 +1247,7 @@
       }
 
       function takeDamage(isGap = false) {
-        if (invulnTimer > 0 || dashTimer > 0) return;
+        if (invulnTimer > 0) return; // dash is NOT invincible: speed is the reward, damage is the risk
         lives--;
         sectionDamaged = true;
         combo = 0;
@@ -1321,13 +1322,13 @@
         // Occasional special item
         const sr = Math.random();
         const extraX = spawnX + 95 + Math.random() * 45;
-        if (sr < 0.08) {
+        if (sr < 0.027) {
           items.push({ type: 'bone', x: extraX, y: groundY - 48, w: 18, h: 12, bob: 0 });
-        } else if (sr < 0.16) {
+        } else if (sr < 0.107) {
           items.push({ type: 'dash', x: extraX, y: groundY - 52, w: 18, h: 18, bob: 1 });
-        } else if (sr < 0.24) {
+        } else if (sr < 0.187) {
           items.push({ type: 'magnet', x: extraX, y: groundY - 52, w: 18, h: 18, bob: 2 });
-        } else if (sr < 0.62) {
+        } else if (sr < 0.567) {
           const count = 2 + Math.floor(Math.random() * 2);
           for (let i = 0; i < count; i++) {
             items.push({ type: i === count - 1 ? 'coin' : 'treat', x: extraX + i * 22, y: groundY - 22, w: 14, h: 14, bob: i });
@@ -1452,16 +1453,7 @@
           if (o.type !== 'gap') {
             const hit = hx < o.x + o.w - 3 && hx + hw > o.x + 3 && hy < o.y + o.h - 2 && hy + hh > o.y + 3;
             if (hit) {
-              if (dashTimer > 0) {
-                // Smash obstacle during dash
-                obstacles.splice(i, 1);
-                const bonus = Math.round(150 * getComboMultiplier());
-                score += bonus;
-                spawnParticles(o.x + o.w / 2, o.y + o.h / 2, '#ffbe0b', 10, 120);
-                spawnPopup(o.x, o.y - 12, `SMASH! +${bonus}`, '#ffbe0b');
-                audio.playSmash();
-                continue;
-              } else if (invulnTimer <= 0) {
+              if (invulnTimer <= 0) {
                 takeDamage(false);
               }
             } else if (!o.nearMissed && o.x + o.w < hx + 6 && o.x + o.w > hx - 20) {
