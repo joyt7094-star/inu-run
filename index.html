@@ -1,0 +1,1958 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>INU RUN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-frame: #1b1d26;
+      --ui-panel: #fff8e7;
+      --ui-border: #2c241b;
+      --ui-shadow: #00000055;
+      --accent: #ff7b29;
+      --accent-dark: #c94e0c;
+      --mint: #2ec4b6;
+      --mint-dark: #1b8c82;
+      --gold: #ffbf00;
+      --danger: #e63946;
+      --text-main: #2c241b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-frame);
+      font-family: 'Press Start 2P', 'DotGothic16', monospace;
+      color: var(--text-main);
+      touch-action: manipulation;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #14161f;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: pointer;
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      pointer-events: auto;
+      z-index: 20;
+      transition: opacity 0.2s ease;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen */
+    .title-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      max-width: 380px;
+      margin-top: -12vh;
+      text-align: center;
+    }
+
+    .logo-badge {
+      background: var(--ui-panel);
+      border: 4px solid var(--ui-border);
+      box-shadow: 0 6px 0 var(--ui-border), 0 12px 24px rgba(0,0,0,0.35);
+      padding: 16px 22px;
+      border-radius: 12px;
+      animation: bob 2.2s ease-in-out infinite;
+    }
+
+    .logo-title {
+      margin: 0;
+      font-size: clamp(28px, 8vw, 42px);
+      letter-spacing: 2px;
+      color: #ff6b1a;
+      text-shadow: 3px 3px 0 #2c241b;
+      line-height: 1.15;
+    }
+
+    .logo-sub {
+      margin: 8px 0 0;
+      font-family: 'DotGothic16', monospace;
+      font-size: 14px;
+      font-weight: bold;
+      color: #5c4b3b;
+      letter-spacing: 1px;
+    }
+
+    .stats-strip {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .stat-pill {
+      flex: 1;
+      background: rgba(255, 248, 231, 0.94);
+      border: 3px solid var(--ui-border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      box-shadow: 0 4px 0 var(--ui-border);
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 9px;
+      color: #6b5b4b;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 13px;
+      color: #2c241b;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .px-btn {
+      font-family: 'Press Start 2P', 'DotGothic16', monospace;
+      font-size: 14px;
+      padding: 14px 20px;
+      border: 4px solid var(--ui-border);
+      border-radius: 10px;
+      cursor: pointer;
+      color: #fff;
+      text-shadow: 2px 2px 0 rgba(0,0,0,0.4);
+      box-shadow: 0 6px 0 var(--ui-border);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .px-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--ui-border);
+    }
+
+    .btn-play {
+      flex: 1.5;
+      background: linear-gradient(180deg, #ff9642 0%, #ff6b1a 100%);
+      font-size: 16px;
+    }
+
+    .btn-skin {
+      flex: 1;
+      background: linear-gradient(180deg, #43d9cb 0%, #24a89c 100%);
+      font-size: 12px;
+    }
+
+    .tap-hint {
+      font-family: 'DotGothic16', monospace;
+      font-size: 13px;
+      color: #fff8e7;
+      background: rgba(44, 36, 27, 0.72);
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 2px solid rgba(255,255,255,0.25);
+    }
+
+    /* HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: max(12px, env(safe-area-inset-top)) 14px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-left, .hud-right {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-right {
+      align-items: flex-end;
+    }
+
+    .hearts-bar {
+      display: flex;
+      gap: 4px;
+      background: rgba(44, 36, 27, 0.6);
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 2px solid #2c241b;
+    }
+
+    .heart-icon {
+      width: 20px;
+      height: 18px;
+      display: inline-block;
+    }
+
+    .power-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .power-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(44, 36, 27, 0.78);
+      border: 2px solid #fff8e7;
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 9px;
+      color: #fff;
+      width: 112px;
+    }
+
+    .power-track {
+      flex: 1;
+      height: 7px;
+      background: #222;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .power-fill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.08s linear;
+    }
+
+    .hud-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .score-box {
+      background: rgba(255, 248, 231, 0.92);
+      border: 3px solid var(--ui-border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      text-align: right;
+      box-shadow: 0 3px 0 var(--ui-border);
+    }
+
+    .score-num {
+      font-size: 15px;
+      color: #2c241b;
+    }
+
+    .sec-tag {
+      font-family: 'DotGothic16', monospace;
+      font-size: 11px;
+      color: #6b5b4b;
+      margin-top: 2px;
+    }
+
+    .combo-badge {
+      background: #ffbf00;
+      border: 3px solid var(--ui-border);
+      color: #2c241b;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      box-shadow: 0 3px 0 var(--ui-border);
+      animation: pop 0.2s ease;
+    }
+
+    .mute-btn {
+      pointer-events: auto;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 3px solid var(--ui-border);
+      background: rgba(255, 248, 231, 0.94);
+      box-shadow: 0 3px 0 var(--ui-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #2c241b;
+      font-size: 16px;
+    }
+
+    .mute-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ui-border);
+    }
+
+    /* Game Over & Skin Modals */
+    .panel-card {
+      background: var(--ui-panel);
+      border: 4px solid var(--ui-border);
+      border-radius: 14px;
+      box-shadow: 0 8px 0 var(--ui-border), 0 16px 32px rgba(0,0,0,0.45);
+      padding: 20px;
+      width: 100%;
+      max-width: 390px;
+      text-align: center;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .panel-title {
+      margin: 0 0 14px;
+      font-size: 20px;
+      color: #e63946;
+      text-shadow: 2px 2px 0 #2c241b;
+    }
+
+    .panel-title.mint {
+      color: #1b8c82;
+      text-shadow: none;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .result-item {
+      background: #f3e8d2;
+      border: 3px solid var(--ui-border);
+      border-radius: 8px;
+      padding: 10px 8px;
+    }
+
+    .result-item.wide {
+      grid-column: span 2;
+      background: #ffe8a3;
+    }
+
+    .result-label {
+      font-size: 9px;
+      color: #6b5b4b;
+      margin-bottom: 5px;
+    }
+
+    .result-val {
+      font-size: 16px;
+      color: #2c241b;
+    }
+
+    .unlock-banner {
+      background: #d8f8f5;
+      border: 3px solid #1b8c82;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      font-family: 'DotGothic16', monospace;
+      font-size: 13px;
+      color: #115e57;
+    }
+
+    /* Skin Selector */
+    .skin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .skin-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #f3e8d2;
+      border: 3px solid var(--ui-border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .skin-card.selected {
+      background: #ffe8a3;
+      border-color: #ff6b1a;
+      box-shadow: 0 0 0 2px #ff6b1a inset;
+    }
+
+    .skin-card.locked {
+      opacity: 0.68;
+      cursor: not-allowed;
+      background: #e2dfd8;
+    }
+
+    .skin-preview {
+      width: 56px;
+      height: 44px;
+      background: #cbe8ff;
+      border: 2px solid var(--ui-border);
+      border-radius: 6px;
+      image-rendering: pixelated;
+      flex-shrink: 0;
+    }
+
+    .skin-info {
+      flex: 1;
+    }
+
+    .skin-name {
+      font-family: 'DotGothic16', monospace;
+      font-size: 15px;
+      font-weight: bold;
+      color: #2c241b;
+    }
+
+    .skin-req {
+      font-family: 'DotGothic16', monospace;
+      font-size: 11px;
+      color: #6b5b4b;
+      margin-top: 2px;
+    }
+
+    .skin-badge {
+      font-size: 9px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      border: 2px solid var(--ui-border);
+      background: #ff6b1a;
+      color: #fff;
+    }
+
+    .skin-badge.lock {
+      background: #777;
+    }
+
+    .skin-badge.use {
+      background: #2ec4b6;
+    }
+
+    /* Dark backdrop for modals */
+    .modal-bg {
+      background: rgba(15, 18, 28, 0.62);
+      backdrop-filter: blur(2px);
+    }
+
+    @keyframes bob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.8); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- In-game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hearts-bar" id="heartsBar"></div>
+        <div class="power-bars">
+          <div class="power-pill hidden" id="dashPill">
+            <span>DASH</span>
+            <div class="power-track"><div class="power-fill" id="dashFill" style="background:#ff9f1c;"></div></div>
+          </div>
+          <div class="power-pill hidden" id="magnetPill">
+            <span>MAG</span>
+            <div class="power-track"><div class="power-fill" id="magnetFill" style="background:#2ec4b6;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-top-right">
+          <div class="score-box">
+            <div class="score-num" id="scoreNum">0</div>
+            <div class="sec-tag" id="secTag">SEC 1 · 0m</div>
+          </div>
+          <button class="mute-btn" id="hudMuteBtn" aria-label="Sound Toggle">🔊</button>
+        </div>
+        <div class="combo-badge hidden" id="comboBadge">x1.0</div>
+      </div>
+    </div>
+
+    <!-- Title Overlay -->
+    <div id="titleOverlay" class="overlay">
+      <div style="position:absolute; top:max(14px, env(safe-area-inset-top)); right:14px;">
+        <button class="mute-btn" id="titleMuteBtn" aria-label="Sound Toggle">🔊</button>
+      </div>
+      <div class="title-stack">
+        <div class="logo-badge">
+          <h1 class="logo-title">INU RUN</h1>
+          <p class="logo-sub">リードなしでどこまでも！</p>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-pill">
+            <div class="stat-label">BEST</div>
+            <div class="stat-value" id="titleBest">0</div>
+          </div>
+          <div class="stat-pill">
+            <div class="stat-label">TOTAL</div>
+            <div class="stat-value" id="titleTotal">0</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="px-btn btn-play" id="playBtn">▶ PLAY</button>
+          <button class="px-btn btn-skin" id="openSkinBtn">🐾 SKIN</button>
+        </div>
+
+        <div class="tap-hint">タップ / クリック / SPACE でジャンプ！</div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay modal-bg hidden">
+      <div class="panel-card">
+        <h2 class="panel-title">GAME OVER</h2>
+        <div id="unlockBanner" class="unlock-banner hidden"></div>
+        <div class="result-grid">
+          <div class="result-item wide">
+            <div class="result-label">SCORE</div>
+            <div class="result-val" id="goScore" style="font-size:22px;">0</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">BEST</div>
+            <div class="result-val" id="goBest">0</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">TOTAL</div>
+            <div class="result-val" id="goTotal">0</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="px-btn btn-play" id="retryBtn">↻ RETRY</button>
+          <button class="px-btn btn-skin" id="goSkinBtn">🐾 SKIN</button>
+        </div>
+        <div style="margin-top:10px;">
+          <button class="px-btn" id="backTitleBtn" style="width:100%; background:#6c757d; font-size:11px; padding:10px;">TITLE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skin Selector Overlay -->
+    <div id="skinOverlay" class="overlay modal-bg hidden">
+      <div class="panel-card">
+        <h2 class="panel-title mint">DOG SKINS</h2>
+        <div style="font-family:'DotGothic16',monospace; font-size:12px; color:#6b5b4b; margin-bottom:12px;">
+          累積スコア: <strong id="skinTotalText">0</strong> pt
+        </div>
+        <div class="skin-list" id="skinList"></div>
+        <button class="px-btn btn-play" id="closeSkinBtn" style="width:100%; font-size:13px; padding:12px;">OK / とじる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // CONSTANTS & SKINS
+      // ============================================================
+      const STORAGE_KEY = 'inu_run_save_v1';
+
+      const SKINS = [
+        {
+          id: 'shiba',
+          name: '柴犬 (Shiba)',
+          req: 0,
+          body: '#e59244',
+          belly: '#f8e6c8',
+          ear: '#c9722d',
+          tail: '#f8e6c8',
+          muzzle: '#f8e6c8',
+          eye: '#1c1815',
+          nose: '#1c1815',
+          collar: '#e63946',
+          style: 'shiba'
+        },
+        {
+          id: 'poodle',
+          name: 'トイプードル',
+          req: 3000,
+          body: '#b56c3b',
+          belly: '#c98251',
+          ear: '#8f4f26',
+          tail: '#c98251',
+          muzzle: '#d99a6c',
+          eye: '#1c1815',
+          nose: '#1c1815',
+          collar: '#ff70a6',
+          style: 'poodle'
+        },
+        {
+          id: 'corgi',
+          name: 'コーギー',
+          req: 10000,
+          body: '#e69f42',
+          belly: '#ffffff',
+          ear: '#cf7d2b',
+          tail: '#ffffff',
+          muzzle: '#ffffff',
+          eye: '#1c1815',
+          nose: '#1c1815',
+          collar: '#2ec4b6',
+          style: 'corgi'
+        },
+        {
+          id: 'golden',
+          name: 'ゴールデン',
+          req: 25000,
+          body: '#f2c36b',
+          belly: '#fae3b4',
+          ear: '#d49d44',
+          tail: '#fae3b4',
+          muzzle: '#fae3b4',
+          eye: '#1c1815',
+          nose: '#1c1815',
+          collar: '#3a86ff',
+          style: 'golden'
+        },
+        {
+          id: 'husky',
+          name: 'シベリアンハスキー',
+          req: 50000,
+          body: '#6e7681',
+          belly: '#f4f7fb',
+          ear: '#4a5058',
+          tail: '#f4f7fb',
+          muzzle: '#f4f7fb',
+          eye: '#38bdf8',
+          nose: '#1c1815',
+          collar: '#ffbe0b',
+          style: 'husky'
+        }
+      ];
+
+      // Time of day color palettes (Morning -> Day -> Sunset -> Night)
+      const TIME_PALETTES = [
+        { name: '朝', skyTop: '#7cc4fa', skyBot: '#ffe6b8', sun: '#fff3a1', hill1: '#7ec88b', hill2: '#5aa66f', town: '#5e7a8c', groundTop: '#6ec45a', groundMid: '#4c9e3e', dirt: '#c99362', dirtDark: '#a67146', star: 0 },
+        { name: '昼', skyTop: '#4aa3f5', skyBot: '#bde3ff', sun: '#fffbe0', hill1: '#6bbd78', hill2: '#48965d', town: '#4d6f85', groundTop: '#5cb84d', groundMid: '#3d8f34', dirt: '#c48d5a', dirtDark: '#9e6b3e', star: 0 },
+        { name: '夕', skyTop: '#5c4d7d', skyBot: '#ff9a62', sun: '#ffd166', hill1: '#7d6c61', hill2: '#544549', town: '#3b3347', groundTop: '#7a8a41', groundMid: '#596b2e', dirt: '#9c6648', dirtDark: '#7a4b32', star: 0.25 },
+        { name: '夜', skyTop: '#161b33', skyBot: '#2e385c', sun: '#e8eef5', hill1: '#233340', hill2: '#17232e', town: '#121824', groundTop: '#2e5942', groundMid: '#1f4030', dirt: '#4a3d38', dirtDark: '#332925', star: 1 }
+      ];
+
+      // ============================================================
+      // SAVE / LOAD
+      // ============================================================
+      function defaultSave() {
+        return {
+          highScore: 0,
+          totalScore: 0,
+          unlocked: ['shiba'],
+          selected: 'shiba',
+          muted: false
+        };
+      }
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultSave();
+          const data = JSON.parse(raw);
+          const merged = { ...defaultSave(), ...data };
+          if (!Array.isArray(merged.unlocked) || !merged.unlocked.includes('shiba')) {
+            merged.unlocked = ['shiba'];
+          }
+          if (!SKINS.some(s => s.id === merged.selected && merged.unlocked.includes(s.id))) {
+            merged.selected = 'shiba';
+          }
+          return merged;
+        } catch (e) {
+          return defaultSave();
+        }
+      }
+
+      function writeSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+        } catch (e) {}
+      }
+
+      let saveData = loadSave();
+
+      // ============================================================
+      // AUDIO ENGINE (Web Audio API - Relaxing Retro Chiptune)
+      // ============================================================
+      class RetroAudio {
+        constructor() {
+          this.ctx = null;
+          this.bgmTimer = null;
+          this.bgmStep = 0;
+          this.muted = !!saveData.muted;
+          this.melody = [
+            523.25, 0, 659.25, 587.33, 523.25, 0, 392.00, 0,
+            440.00, 0, 523.25, 440.00, 392.00, 0, 0, 0,
+            587.33, 0, 659.25, 783.99, 659.25, 0, 523.25, 0,
+            440.00, 493.88, 523.25, 0, 392.00, 0, 0, 0
+          ];
+          this.bass = [
+            130.81, 0, 0, 196.00, 130.81, 0, 0, 196.00,
+            174.61, 0, 0, 130.81, 196.00, 0, 146.83, 0,
+            146.83, 0, 0, 220.00, 130.81, 0, 0, 196.00,
+            174.61, 0, 196.00, 0, 130.81, 0, 0, 0
+          ];
+        }
+
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        setMuted(val) {
+          this.muted = val;
+          saveData.muted = val;
+          writeSave();
+          if (val) this.stopBgm();
+          else if (gameState === 'playing') this.startBgm();
+        }
+
+        tone(freq, dur, type = 'square', gainVal = 0.08, slideTo = null) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        startBgm() {
+          if (this.muted || !this.ctx) return;
+          this.stopBgm();
+          this.bgmTimer = setInterval(() => {
+            if (this.muted || gameState !== 'playing') return;
+            const m = this.melody[this.bgmStep % this.melody.length];
+            const b = this.bass[this.bgmStep % this.bass.length];
+            if (m > 0) this.tone(m, 0.14, 'triangle', 0.055);
+            if (b > 0) this.tone(b, 0.18, 'square', 0.022);
+            this.bgmStep++;
+          }, 190);
+        }
+
+        stopBgm() {
+          if (this.bgmTimer) {
+            clearInterval(this.bgmTimer);
+            this.bgmTimer = null;
+          }
+        }
+
+        playJump() { this.tone(300, 0.12, 'square', 0.07, 620); }
+        playTreat() { this.tone(740, 0.08, 'triangle', 0.08, 1080); }
+        playCoin() {
+          this.tone(987.77, 0.07, 'square', 0.06);
+          setTimeout(() => this.tone(1318.5, 0.14, 'square', 0.06), 60);
+        }
+        playPower() {
+          [523, 659, 784, 1046].forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.1, 'square', 0.06), i * 55);
+          });
+        }
+        playHeal() {
+          [587, 740, 880].forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.12, 'triangle', 0.08), i * 65);
+          });
+        }
+        playNearMiss() { this.tone(880, 0.09, 'triangle', 0.07, 1320); }
+        playHurt() { this.tone(220, 0.22, 'sawtooth', 0.09, 90); }
+        playSmash() { this.tone(180, 0.09, 'square', 0.07, 420); }
+        playSection() {
+          [659, 784, 988, 1175].forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.11, 'triangle', 0.07), i * 60);
+          });
+        }
+        playGameOver() {
+          [392, 349, 330, 261].forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.22, 'triangle', 0.08), i * 140);
+          });
+        }
+      }
+
+      const audio = new RetroAudio();
+
+      // ============================================================
+      // CANVAS & VIRTUAL PIXEL RESOLUTION
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      let vw = 360;
+      let vh = 640;
+      let groundY = 500;
+      let dpr = 1;
+      let scaleFactor = 1;
+
+      function resizeCanvas() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // Keep crisp pixel-art logical space
+        const targetLogicalH = w < h ? 460 : 340;
+        scaleFactor = h / targetLogicalH;
+        vh = targetLogicalH;
+        vw = Math.ceil(w / scaleFactor);
+
+        canvas.width = Math.floor(vw * dpr);
+        canvas.height = Math.floor(vh * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+
+        groundY = Math.floor(vh * 0.77);
+        if (dog) {
+          dog.x = Math.floor(vw * (vw < 400 ? 0.22 : 0.18));
+          if (dog.onGround) dog.y = groundY;
+        }
+      }
+
+      // ============================================================
+      // DOM ELEMENTS
+      // ============================================================
+      const hud = document.getElementById('hud');
+      const heartsBar = document.getElementById('heartsBar');
+      const scoreNum = document.getElementById('scoreNum');
+      const secTag = document.getElementById('secTag');
+      const comboBadge = document.getElementById('comboBadge');
+      const dashPill = document.getElementById('dashPill');
+      const dashFill = document.getElementById('dashFill');
+      const magnetPill = document.getElementById('magnetPill');
+      const magnetFill = document.getElementById('magnetFill');
+
+      const titleOverlay = document.getElementById('titleOverlay');
+      const titleBest = document.getElementById('titleBest');
+      const titleTotal = document.getElementById('titleTotal');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      const goScore = document.getElementById('goScore');
+      const goBest = document.getElementById('goBest');
+      const goTotal = document.getElementById('goTotal');
+      const unlockBanner = document.getElementById('unlockBanner');
+
+      const skinOverlay = document.getElementById('skinOverlay');
+      const skinList = document.getElementById('skinList');
+      const skinTotalText = document.getElementById('skinTotalText');
+
+      const hudMuteBtn = document.getElementById('hudMuteBtn');
+      const titleMuteBtn = document.getElementById('titleMuteBtn');
+
+      function syncMuteButtons() {
+        const icon = audio.muted ? '🔇' : '🔊';
+        hudMuteBtn.textContent = icon;
+        titleMuteBtn.textContent = icon;
+      }
+
+      // ============================================================
+      // GAME STATE
+      // ============================================================
+      let gameState = 'title'; // 'title' | 'playing' | 'gameover'
+      let score = 0;
+      let distance = 0;
+      let section = 1;
+      let sectionDamaged = false;
+      let lives = 3;
+      const maxLives = 3;
+      let combo = 0;
+      let comboTimer = 0;
+      let invulnTimer = 0;
+      let dashTimer = 0;
+      const dashDuration = 5.5;
+      let magnetTimer = 0;
+      const magnetDuration = 7.0;
+      let shakeTimer = 0;
+      let animTime = 0;
+      let lastTime = 0;
+      let baseSpeed = 165;
+      let currentSpeed = 165;
+      let spawnTimer = 0;
+      let nextSpawnGap = 1.2;
+      let skyTime = 0;
+
+      // Entities
+      const dog = {
+        x: 80,
+        y: 350,
+        vy: 0,
+        w: 32,
+        h: 22,
+        onGround: true,
+        frame: 0,
+        frameTimer: 0
+      };
+
+      const GRAVITY = 1280;
+      const JUMP_VEL = -425; // fixed single jump height
+
+      let obstacles = []; // { type: 'puddle'|'cone'|'bike'|'crow'|'gap', x, y, w, h, passed, nearMissed, vy, phase }
+      let items = [];     // { type: 'treat'|'coin'|'bone'|'dash'|'magnet', x, y, w, h, bob }
+      let particles = []; // { x, y, vx, vy, color, size, life, maxLife }
+      let popups = [];    // { x, y, text, color, life, maxLife }
+      let clouds = [];
+      let stars = [];
+
+      function initScenery() {
+        clouds = [];
+        for (let i = 0; i < 6; i++) {
+          clouds.push({
+            x: Math.random() * 600,
+            y: 28 + Math.random() * 110,
+            w: 36 + Math.floor(Math.random() * 28),
+            speed: 8 + Math.random() * 10
+          });
+        }
+        stars = [];
+        for (let i = 0; i < 36; i++) {
+          stars.push({
+            x: Math.random() * 1000,
+            y: Math.random() * 220,
+            size: Math.random() > 0.7 ? 2 : 1,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      // ============================================================
+      // HELPERS: COLOR BLEND & COMBO
+      // ============================================================
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      }
+
+      function lerpColor(a, b, t) {
+        const ca = hexToRgb(a);
+        const cb = hexToRgb(b);
+        const r = Math.round(ca[0] + (cb[0] - ca[0]) * t);
+        const g = Math.round(ca[1] + (cb[1] - ca[1]) * t);
+        const bl = Math.round(ca[2] + (cb[2] - ca[2]) * t);
+        return `rgb(${r},${g},${bl})`;
+      }
+
+      function getCurrentPalette() {
+        const cycle = (distance / 420) % TIME_PALETTES.length;
+        const idx = Math.floor(cycle);
+        const nextIdx = (idx + 1) % TIME_PALETTES.length;
+        const t = cycle - idx;
+        const p1 = TIME_PALETTES[idx];
+        const p2 = TIME_PALETTES[nextIdx];
+        return {
+          skyTop: lerpColor(p1.skyTop, p2.skyTop, t),
+          skyBot: lerpColor(p1.skyBot, p2.skyBot, t),
+          sun: lerpColor(p1.sun, p2.sun, t),
+          hill1: lerpColor(p1.hill1, p2.hill1, t),
+          hill2: lerpColor(p1.hill2, p2.hill2, t),
+          town: lerpColor(p1.town, p2.town, t),
+          groundTop: lerpColor(p1.groundTop, p2.groundTop, t),
+          groundMid: lerpColor(p1.groundMid, p2.groundMid, t),
+          dirt: lerpColor(p1.dirt, p2.dirt, t),
+          dirtDark: lerpColor(p1.dirtDark, p2.dirtDark, t),
+          star: p1.star + (p2.star - p1.star) * t
+        };
+      }
+
+      function getComboMultiplier() {
+        return Math.min(5.0, 1.0 + Math.floor(combo / 3) * 0.25);
+      }
+
+      function getActiveSkin() {
+        return SKINS.find(s => s.id === saveData.selected) || SKINS[0];
+      }
+
+      function spawnParticles(x, y, color, count = 8, speed = 90) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (0.4 + Math.random() * 0.8) * speed;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 35,
+            color,
+            size: Math.random() > 0.5 ? 4 : 3,
+            life: 0.35 + Math.random() * 0.25,
+            maxLife: 0.6
+          });
+        }
+      }
+
+      function spawnPopup(x, y, text, color = '#fff8e7') {
+        popups.push({
+          x, y, text, color,
+          life: 0.95,
+          maxLife: 0.95
+        });
+      }
+
+      // ============================================================
+      // PIXEL ART DOG RENDERER
+      // ============================================================
+      function drawDogSprite(targetCtx, skin, x, y, frame, isJumping, scale = 1, alpha = 1) {
+        targetCtx.save();
+        targetCtx.globalAlpha = alpha;
+        targetCtx.translate(Math.round(x), Math.round(y));
+        targetCtx.scale(scale, scale);
+
+        const p = 2; // pixel block size (sprite roughly 18x14 blocks -> 36x28px)
+        const px = (gx, gy, gw, gh, color) => {
+          targetCtx.fillStyle = color;
+          targetCtx.fillRect(Math.round(gx * p), Math.round(gy * p), Math.round(gw * p), Math.round(gh * p));
+        };
+
+        const bobY = isJumping ? -1 : (frame % 2 === 0 ? 0 : -1);
+
+        // Tail
+        const tailWag = frame % 2 === 0 ? -1 : 0;
+        if (skin.style === 'corgi') {
+          px(-1, -7 + bobY + tailWag, 2, 2, skin.tail);
+        } else if (skin.style === 'poodle') {
+          px(-2, -9 + bobY + tailWag, 3, 3, skin.tail);
+        } else {
+          px(-2, -9 + bobY + tailWag, 2, 3, skin.body);
+          px(-1, -10 + bobY + tailWag, 2, 2, skin.tail);
+        }
+
+        // Back leg
+        if (isJumping) {
+          px(0, -3, 3, 3, skin.ear);
+        } else if (frame % 2 === 0) {
+          px(0, -3, 2, 3, skin.ear);
+        } else {
+          px(2, -3, 2, 3, skin.ear);
+        }
+
+        // Body
+        const bodyLen = skin.style === 'corgi' ? 10 : 9;
+        px(1, -7 + bobY, bodyLen, 4, skin.body);
+        px(2, -4 + bobY, bodyLen - 2, 2, skin.belly);
+
+        // Fluffy poodle coat bumps
+        if (skin.style === 'poodle') {
+          px(2, -8 + bobY, 3, 2, skin.body);
+          px(6, -8 + bobY, 3, 2, skin.body);
+        }
+
+        // Front leg
+        if (isJumping) {
+          px(9, -4, 3, 3, skin.body);
+        } else if (frame % 2 === 0) {
+          px(8, -3, 2, 3, skin.body);
+        } else {
+          px(6, -3, 2, 3, skin.body);
+        }
+
+        // Collar
+        px(8, -7 + bobY, 2, 2, skin.collar);
+
+        // Head
+        px(8, -12 + bobY, 6, 5, skin.body);
+        // Muzzle
+        px(13, -10 + bobY, 3, 3, skin.muzzle);
+        // Nose
+        px(15, -10 + bobY, 1, 1, skin.nose);
+        // Eye
+        px(12, -11 + bobY, 1, 1, skin.eye);
+        // Cheek highlight for cute look
+        if (skin.style === 'husky') {
+          px(10, -11 + bobY, 3, 3, '#f4f7fb');
+          px(12, -11 + bobY, 1, 1, skin.eye);
+        }
+
+        // Ears
+        if (skin.style === 'poodle' || skin.style === 'golden') {
+          // Floppy ears
+          px(8, -11 + bobY, 2, 4, skin.ear);
+        } else if (skin.style === 'corgi') {
+          // Big pointy ears
+          px(8, -15 + bobY, 2, 3, skin.ear);
+          px(11, -15 + bobY, 2, 3, skin.ear);
+        } else {
+          // Classic pointy ears
+          px(8, -14 + bobY, 2, 2, skin.ear);
+          px(11, -14 + bobY, 2, 2, skin.ear);
+        }
+
+        targetCtx.restore();
+      }
+
+      // ============================================================
+      // GAME CONTROL & LOOP
+      // ============================================================
+      function updateTitleStats() {
+        titleBest.textContent = saveData.highScore.toLocaleString();
+        titleTotal.textContent = saveData.totalScore.toLocaleString();
+      }
+
+      function renderHearts() {
+        let html = '';
+        for (let i = 0; i < maxLives; i++) {
+          const full = i < lives;
+          html += `<svg class="heart-icon" viewBox="0 0 12 11" shape-rendering="crispEdges">
+            <path d="M2 0h2v1h1v1h2V1h1V0h2v1h1v1h1v3h-1v1h-1v1H9v1H8v1H7v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z" fill="${full ? '#ff4d6d' : '#554d48'}"/>
+            ${full ? '<rect x="2" y="2" width="2" height="1" fill="#ffc2d1"/>' : ''}
+          </svg>`;
+        }
+        heartsBar.innerHTML = html;
+      }
+
+      function startGame() {
+        audio.unlock();
+        gameState = 'playing';
+        score = 0;
+        distance = 0;
+        section = 1;
+        sectionDamaged = false;
+        lives = maxLives;
+        combo = 0;
+        comboTimer = 0;
+        invulnTimer = 0;
+        dashTimer = 0;
+        magnetTimer = 0;
+        shakeTimer = 0;
+        baseSpeed = 165;
+        currentSpeed = 165;
+        spawnTimer = 0.8;
+        nextSpawnGap = 1.25;
+
+        obstacles = [];
+        items = [];
+        particles = [];
+        popups = [];
+
+        dog.x = Math.floor(vw * (vw < 400 ? 0.22 : 0.18));
+        dog.y = groundY;
+        dog.vy = 0;
+        dog.onGround = true;
+
+        titleOverlay.classList.add('hidden');
+        gameOverOverlay.classList.add('hidden');
+        skinOverlay.classList.add('hidden');
+        hud.classList.remove('hidden');
+
+        renderHearts();
+        updateHud();
+        audio.startBgm();
+      }
+
+      function jump() {
+        if (gameState !== 'playing') return;
+        audio.unlock();
+        if (dog.onGround) {
+          dog.vy = JUMP_VEL;
+          dog.onGround = false;
+          audio.playJump();
+          spawnParticles(dog.x + 12, groundY, '#e9dcc2', 6, 65);
+        }
+      }
+
+      function endGame() {
+        gameState = 'gameover';
+        audio.stopBgm();
+        audio.playGameOver();
+
+        const finalScore = Math.floor(score);
+        if (finalScore > saveData.highScore) saveData.highScore = finalScore;
+        saveData.totalScore += finalScore;
+
+        const newlyUnlocked = [];
+        SKINS.forEach(s => {
+          if (saveData.totalScore >= s.req && !saveData.unlocked.includes(s.id)) {
+            saveData.unlocked.push(s.id);
+            newlyUnlocked.push(s.name);
+          }
+        });
+
+        writeSave();
+
+        goScore.textContent = finalScore.toLocaleString();
+        goBest.textContent = saveData.highScore.toLocaleString();
+        goTotal.textContent = saveData.totalScore.toLocaleString();
+
+        if (newlyUnlocked.length > 0) {
+          unlockBanner.classList.remove('hidden');
+          unlockBanner.textContent = `🎉 NEW SKIN: ${newlyUnlocked.join(', ')} 解放！`;
+        } else {
+          unlockBanner.classList.add('hidden');
+        }
+
+        hud.classList.add('hidden');
+        gameOverOverlay.classList.remove('hidden');
+        updateTitleStats();
+      }
+
+      function takeDamage(isGap = false) {
+        if (invulnTimer > 0 || dashTimer > 0) return;
+        lives--;
+        sectionDamaged = true;
+        combo = 0;
+        comboTimer = 0;
+        invulnTimer = 2.0; // 2 seconds invincibility
+        shakeTimer = 0.25;
+        audio.playHurt();
+        renderHearts();
+
+        if (isGap) {
+          // Safely respawn back on the track
+          dog.y = groundY - 45;
+          dog.vy = -120;
+          dog.onGround = false;
+          spawnPopup(dog.x + 12, groundY - 56, 'RESPAWN!', '#ffd166');
+        } else {
+          dog.vy = -180;
+          dog.onGround = false;
+          spawnPopup(dog.x + 12, dog.y - 34, 'OUCH!', '#ff4d6d');
+        }
+
+        spawnParticles(dog.x + 14, dog.y - 12, '#ff4d6d', 10, 110);
+
+        if (lives <= 0) {
+          endGame();
+        }
+      }
+
+      // ============================================================
+      // SPAWNER (Obstacles & Items)
+      // ============================================================
+      function spawnWave() {
+        const spawnX = vw + 40;
+        const r = Math.random();
+
+        // Pick obstacle pattern
+        if (r < 0.22 && section >= 1) {
+          // Gap / river
+          const gw = 56 + Math.floor(Math.random() * 28);
+          obstacles.push({ type: 'gap', x: spawnX, y: groundY, w: gw, h: vh - groundY, passed: false, nearMissed: false });
+          // Arc of treats over gap
+          for (let i = 0; i < 3; i++) {
+            items.push({ type: 'treat', x: spawnX + 8 + i * 22, y: groundY - 52 - (i === 1 ? 16 : 0), w: 14, h: 14, bob: i });
+          }
+          nextSpawnGap = 1.35 + Math.random() * 0.45;
+        } else if (r < 0.46) {
+          // Traffic cone
+          obstacles.push({ type: 'cone', x: spawnX, y: groundY - 22, w: 16, h: 22, passed: false, nearMissed: false });
+          items.push({ type: 'treat', x: spawnX + 4, y: groundY - 62, w: 14, h: 14, bob: 0 });
+          nextSpawnGap = 1.0 + Math.random() * 0.45;
+        } else if (r < 0.68) {
+          // Puddle
+          obstacles.push({ type: 'puddle', x: spawnX, y: groundY - 4, w: 34, h: 8, passed: false, nearMissed: false });
+          items.push({ type: 'coin', x: spawnX + 10, y: groundY - 60, w: 16, h: 16, bob: 1 });
+          nextSpawnGap = 0.95 + Math.random() * 0.45;
+        } else if (r < 0.85) {
+          // Parked bicycle / crate
+          obstacles.push({ type: 'bike', x: spawnX, y: groundY - 26, w: 28, h: 26, passed: false, nearMissed: false });
+          items.push({ type: 'treat', x: spawnX + 8, y: groundY - 68, w: 14, h: 14, bob: 2 });
+          nextSpawnGap = 1.15 + Math.random() * 0.4;
+        } else {
+          // Low-flying crow (aerial obstacle)
+          const crowY = groundY - 44 - Math.floor(Math.random() * 24);
+          obstacles.push({ type: 'crow', x: spawnX, y: crowY, w: 24, h: 16, passed: false, nearMissed: false, phase: Math.random() * 6 });
+          // Ground treats to reward staying low under the crow
+          for (let i = 0; i < 3; i++) {
+            items.push({ type: 'treat', x: spawnX - 10 + i * 20, y: groundY - 18, w: 14, h: 14, bob: i });
+          }
+          nextSpawnGap = 1.1 + Math.random() * 0.45;
+        }
+
+        // Occasional special item
+        const sr = Math.random();
+        const extraX = spawnX + 95 + Math.random() * 45;
+        if (sr < 0.08) {
+          items.push({ type: 'bone', x: extraX, y: groundY - 48, w: 18, h: 12, bob: 0 });
+        } else if (sr < 0.16) {
+          items.push({ type: 'dash', x: extraX, y: groundY - 52, w: 18, h: 18, bob: 1 });
+        } else if (sr < 0.24) {
+          items.push({ type: 'magnet', x: extraX, y: groundY - 52, w: 18, h: 18, bob: 2 });
+        } else if (sr < 0.62) {
+          const count = 2 + Math.floor(Math.random() * 2);
+          for (let i = 0; i < count; i++) {
+            items.push({ type: i === count - 1 ? 'coin' : 'treat', x: extraX + i * 22, y: groundY - 22, w: 14, h: 14, bob: i });
+          }
+        }
+      }
+
+      // ============================================================
+      // UPDATE
+      // ============================================================
+      function update(dt) {
+        animTime += dt;
+        skyTime += dt;
+
+        // Dog running frame
+        dog.frameTimer += dt * (dashTimer > 0 ? 18 : 10);
+        if (dog.frameTimer >= 1) {
+          dog.frameTimer = 0;
+          dog.frame++;
+        }
+
+        // Update clouds
+        clouds.forEach(c => {
+          c.x -= c.speed * dt * (gameState === 'playing' ? 1.2 : 0.6);
+          if (c.x + c.w < -10) c.x = vw + 20 + Math.random() * 60;
+        });
+
+        if (gameState !== 'playing') return;
+
+        // Section-based speed pacing (shifts gently with breather & fast zones)
+        const newSection = Math.floor(distance / 250) + 1;
+        if (newSection > section) {
+          if (!sectionDamaged) {
+            const bonus = 500;
+            score += bonus;
+            spawnPopup(dog.x + 20, groundY - 78, `NO DMG! +${bonus}`, '#2ec4b6');
+            audio.playSection();
+          }
+          section = newSection;
+          sectionDamaged = false;
+        }
+
+        const sectionPattern = [1.0, 1.15, 0.96, 1.25, 1.08, 1.32];
+        const secMod = sectionPattern[(section - 1) % sectionPattern.length];
+        baseSpeed = Math.min(310, (165 + section * 12) * secMod);
+        currentSpeed = dashTimer > 0 ? baseSpeed * 1.45 : baseSpeed;
+
+        // Distance & passive score
+        const distStep = (currentSpeed * dt) / 14;
+        distance += distStep;
+        score += distStep * (dashTimer > 0 ? 3.0 : 1.5);
+
+        // Timers
+        if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+        if (dashTimer > 0) dashTimer = Math.max(0, dashTimer - dt);
+        if (magnetTimer > 0) magnetTimer = Math.max(0, magnetTimer - dt);
+        if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+        if (combo > 0) {
+          comboTimer -= dt;
+          if (comboTimer <= 0) combo = 0;
+        }
+
+        // Dash trail particles
+        if (dashTimer > 0 && Math.random() < 0.7) {
+          const colors = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'];
+          spawnParticles(dog.x, dog.y - 10, colors[Math.floor(Math.random() * colors.length)], 1, 40);
+        }
+
+        // Check if over a gap
+        let overGap = false;
+        const dogFootX = dog.x + 12;
+        for (const o of obstacles) {
+          if (o.type === 'gap' && dogFootX > o.x + 4 && dogFootX < o.x + o.w - 4) {
+            overGap = true;
+            break;
+          }
+        }
+
+        // Physics
+        dog.vy += GRAVITY * dt;
+        dog.y += dog.vy * dt;
+
+        if (!overGap && dog.y >= groundY) {
+          if (!dog.onGround && dog.vy > 180) {
+            spawnParticles(dog.x + 14, groundY, '#e9dcc2', 4, 45);
+          }
+          dog.y = groundY;
+          dog.vy = 0;
+          dog.onGround = true;
+        } else if (overGap && dog.y >= groundY) {
+          dog.onGround = false;
+        }
+
+        // Falling into a gap
+        if (dog.y > vh + 24) {
+          takeDamage(true);
+        }
+
+        // Spawning
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnWave();
+          spawnTimer = Math.max(0.65, nextSpawnGap * (175 / currentSpeed));
+        }
+
+        // Dog hitbox
+        const hx = dog.x + 6;
+        const hy = dog.y - 20;
+        const hw = 20;
+        const hh = 18;
+
+        // Update obstacles
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const o = obstacles[i];
+          o.x -= currentSpeed * dt;
+
+          if (o.type === 'crow') {
+            o.phase += dt * 7;
+            o.y += Math.sin(o.phase) * 0.4;
+          }
+
+          if (o.type !== 'gap') {
+            const hit = hx < o.x + o.w - 3 && hx + hw > o.x + 3 && hy < o.y + o.h - 2 && hy + hh > o.y + 3;
+            if (hit) {
+              if (dashTimer > 0) {
+                // Smash obstacle during dash
+                obstacles.splice(i, 1);
+                const bonus = Math.round(150 * getComboMultiplier());
+                score += bonus;
+                spawnParticles(o.x + o.w / 2, o.y + o.h / 2, '#ffbe0b', 10, 120);
+                spawnPopup(o.x, o.y - 12, `SMASH! +${bonus}`, '#ffbe0b');
+                audio.playSmash();
+                continue;
+              } else if (invulnTimer <= 0) {
+                takeDamage(false);
+              }
+            } else if (!o.nearMissed && o.x + o.w < hx + 6 && o.x + o.w > hx - 20) {
+              // Near miss bonus when jumping closely over or dodging closely
+              if (Math.abs((hy + hh) - o.y) < 38 || o.type === 'crow') {
+                o.nearMissed = true;
+                const bonus = Math.round(100 * getComboMultiplier());
+                score += bonus;
+                spawnPopup(dog.x + 12, dog.y - 44, `NICE! +${bonus}`, '#ffe66d');
+                audio.playNearMiss();
+              }
+            }
+          }
+
+          if (o.x + o.w < -40) obstacles.splice(i, 1);
+        }
+
+        // Update items
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          it.x -= currentSpeed * dt;
+          it.bob += dt * 5;
+
+          // Magnet attraction
+          if (magnetTimer > 0 && (it.type === 'treat' || it.type === 'coin')) {
+            const dx = (dog.x + 14) - it.x;
+            const dy = (dog.y - 12) - it.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 165 && dist > 1) {
+              it.x += (dx / dist) * 340 * dt;
+              it.y += (dy / dist) * 340 * dt;
+            }
+          }
+
+          const collected = hx - 4 < it.x + it.w && hx + hw + 4 > it.x && hy - 4 < it.y + it.h && hy + hh + 4 > it.y;
+          if (collected) {
+            if (it.type === 'treat') {
+              combo++;
+              comboTimer = 3.2;
+              const pts = Math.round(40 * getComboMultiplier());
+              score += pts;
+              audio.playTreat();
+              spawnParticles(it.x + 7, it.y + 7, '#ffbe0b', 6, 70);
+            } else if (it.type === 'coin') {
+              combo++;
+              comboTimer = 3.2;
+              const pts = Math.round(120 * getComboMultiplier());
+              score += pts;
+              audio.playCoin();
+              spawnParticles(it.x + 8, it.y + 8, '#ffd166', 9, 85);
+              spawnPopup(it.x, it.y - 10, `+${pts}`, '#ffd166');
+            } else if (it.type === 'bone') {
+              if (lives < maxLives) {
+                lives++;
+                renderHearts();
+                spawnPopup(it.x, it.y - 12, 'HP +1!', '#ff4d6d');
+              } else {
+                score += 500;
+                spawnPopup(it.x, it.y - 12, 'FULL HP! +500', '#ff9f1c');
+              }
+              audio.playHeal();
+              spawnParticles(it.x + 8, it.y + 6, '#fff8e7', 10, 85);
+            } else if (it.type === 'dash') {
+              dashTimer = dashDuration;
+              score += 100;
+              audio.playPower();
+              spawnPopup(it.x, it.y - 14, 'DASH!', '#ff9f1c');
+              spawnParticles(it.x + 8, it.y + 8, '#ff9f1c', 12, 110);
+            } else if (it.type === 'magnet') {
+              magnetTimer = magnetDuration;
+              score += 100;
+              audio.playPower();
+              spawnPopup(it.x, it.y - 14, 'MAGNET!', '#2ec4b6');
+              spawnParticles(it.x + 8, it.y + 8, '#2ec4b6', 12, 110);
+            }
+            items.splice(i, 1);
+            continue;
+          }
+
+          if (it.x + it.w < -30) items.splice(i, 1);
+        }
+
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 240 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Popups
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pop = popups[i];
+          pop.y -= 28 * dt;
+          pop.life -= dt;
+          if (pop.life <= 0) popups.splice(i, 1);
+        }
+
+        updateHud();
+      }
+
+      function updateHud() {
+        scoreNum.textContent = Math.floor(score).toLocaleString();
+        secTag.textContent = `SEC ${section} · ${Math.floor(distance)}m`;
+
+        const mult = getComboMultiplier();
+        if (combo >= 3) {
+          comboBadge.classList.remove('hidden');
+          comboBadge.textContent = `${combo} COMBO x${mult.toFixed(1)}`;
+        } else {
+          comboBadge.classList.add('hidden');
+        }
+
+        if (dashTimer > 0) {
+          dashPill.classList.remove('hidden');
+          dashFill.style.width = `${(dashTimer / dashDuration) * 100}%`;
+        } else {
+          dashPill.classList.add('hidden');
+        }
+
+        if (magnetTimer > 0) {
+          magnetPill.classList.remove('hidden');
+          magnetFill.style.width = `${(magnetTimer / magnetDuration) * 100}%`;
+        } else {
+          magnetPill.classList.add('hidden');
+        }
+      }
+
+      // ============================================================
+      // RENDER
+      // ============================================================
+      function draw() {
+        const pal = getCurrentPalette();
+        const shakeX = shakeTimer > 0 ? (Math.random() - 0.5) * 8 : 0;
+        const shakeY = shakeTimer > 0 ? (Math.random() - 0.5) * 6 : 0;
+
+        ctx.save();
+        ctx.translate(shakeX, shakeY);
+
+        // Sky gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, groundY);
+        grad.addColorStop(0, pal.skyTop);
+        grad.addColorStop(1, pal.skyBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(-10, -10, vw + 20, groundY + 10);
+
+        // Stars (night/sunset)
+        if (pal.star > 0.05) {
+          ctx.fillStyle = '#fff9d6';
+          stars.forEach(s => {
+            const twinkle = 0.5 + 0.5 * Math.sin(skyTime * 3 + s.phase);
+            ctx.globalAlpha = pal.star * twinkle;
+            ctx.fillRect(Math.floor(s.x % vw), Math.floor(s.y), s.size, s.size);
+          });
+          ctx.globalAlpha = 1;
+        }
+
+        // Sun / Moon
+        const sunX = Math.floor(vw * 0.78);
+        const sunY = Math.floor(vh * 0.2);
+        ctx.fillStyle = pal.sun;
+        ctx.fillRect(sunX - 16, sunY - 16, 32, 32);
+        ctx.globalAlpha = 0.22;
+        ctx.fillRect(sunX - 22, sunY - 22, 44, 44);
+        ctx.globalAlpha = 1;
+
+        // Clouds
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        clouds.forEach(c => {
+          const cx = Math.floor(c.x);
+          const cy = Math.floor(c.y);
+          ctx.fillRect(cx, cy, c.w, 10);
+          ctx.fillRect(cx + 6, cy - 6, c.w - 14, 8);
+        });
+
+        // Distant hills (parallax layer 1)
+        const hillOffset1 = Math.floor((distance * 1.4) % 160);
+        ctx.fillStyle = pal.hill1;
+        for (let x = -hillOffset1 - 160; x < vw + 160; x += 160) {
+          ctx.fillRect(x, groundY - 58, 120, 58);
+          ctx.fillRect(x + 20, groundY - 76, 80, 18);
+        }
+
+        // Town silhouette (parallax layer 2)
+        const townOffset = Math.floor((distance * 3.0) % 140);
+        ctx.fillStyle = pal.town;
+        for (let x = -townOffset - 140; x < vw + 140; x += 140) {
+          ctx.fillRect(x, groundY - 46, 36, 46);
+          ctx.fillRect(x + 42, groundY - 62, 28, 62);
+          ctx.fillRect(x + 78, groundY - 38, 44, 38);
+          // Warm windows at sunset/night
+          if (pal.star > 0.2) {
+            ctx.fillStyle = '#ffd166';
+            ctx.fillRect(x + 8, groundY - 36, 6, 6);
+            ctx.fillRect(x + 20, groundY - 36, 6, 6);
+            ctx.fillRect(x + 50, groundY - 48, 6, 6);
+            ctx.fillRect(x + 90, groundY - 26, 6, 6);
+            ctx.fillStyle = pal.town;
+          }
+        }
+
+        // Closer bushes (parallax layer 3)
+        const bushOffset = Math.floor((distance * 6.0) % 90);
+        ctx.fillStyle = pal.hill2;
+        for (let x = -bushOffset - 90; x < vw + 90; x += 90) {
+          ctx.fillRect(x, groundY - 16, 46, 16);
+          ctx.fillRect(x + 8, groundY - 22, 28, 6);
+        }
+
+        // Ground layers (with gaps cut out)
+        const drawGroundSegment = (sx, sw) => {
+          ctx.fillStyle = pal.groundTop;
+          ctx.fillRect(sx, groundY, sw, 8);
+          ctx.fillStyle = pal.groundMid;
+          ctx.fillRect(sx, groundY + 8, sw, 6);
+          ctx.fillStyle = pal.dirt;
+          ctx.fillRect(sx, groundY + 14, sw, vh - groundY - 14);
+          // Pixel pebbles
+          ctx.fillStyle = pal.dirtDark;
+          const pebbleStep = 36;
+          const off = Math.floor((distance * 14) % pebbleStep);
+          for (let px = sx - off; px < sx + sw; px += pebbleStep) {
+            if (px >= sx && px + 6 <= sx + sw) {
+              ctx.fillRect(px, groundY + 24, 6, 4);
+              ctx.fillRect(px + 16, groundY + 42, 8, 4);
+            }
+          }
+        };
+
+        // Compute non-gap segments
+        const gaps = obstacles.filter(o => o.type === 'gap').sort((a, b) => a.x - b.x);
+        let curX = 0;
+        for (const g of gaps) {
+          if (g.x > curX) {
+            drawGroundSegment(curX, Math.min(vw, g.x) - curX);
+          }
+          // Water inside gap
+          ctx.fillStyle = '#219ebc';
+          ctx.fillRect(g.x, groundY + 18, g.w, vh - groundY);
+          ctx.fillStyle = '#8ecae6';
+          ctx.fillRect(g.x + 4, groundY + 20, g.w - 8, 4);
+          curX = g.x + g.w;
+        }
+        if (curX < vw) {
+          drawGroundSegment(curX, vw - curX);
+        }
+
+        // Draw Items
+        items.forEach(it => {
+          const by = Math.floor(it.y + Math.sin(it.bob) * 3);
+          const bx = Math.floor(it.x);
+          if (it.type === 'treat') {
+            ctx.fillStyle = '#d4813f';
+            ctx.fillRect(bx + 2, by + 2, 10, 8);
+            ctx.fillStyle = '#f2b880';
+            ctx.fillRect(bx + 4, by + 3, 6, 4);
+          } else if (it.type === 'coin') {
+            ctx.fillStyle = '#ffbf00';
+            ctx.fillRect(bx + 1, by + 1, 14, 14);
+            ctx.fillStyle = '#fff3a1';
+            ctx.fillRect(bx + 3, by + 3, 10, 10);
+            ctx.fillStyle = '#c9722d';
+            ctx.fillRect(bx + 6, by + 5, 4, 6);
+          } else if (it.type === 'bone') {
+            ctx.fillStyle = '#fff8e7';
+            ctx.fillRect(bx + 2, by + 4, 14, 4);
+            ctx.fillRect(bx, by + 2, 4, 8);
+            ctx.fillRect(bx + 14, by + 2, 4, 8);
+          } else if (it.type === 'dash') {
+            ctx.fillStyle = '#ff9f1c';
+            ctx.fillRect(bx, by, 18, 18);
+            ctx.fillStyle = '#fff8e7';
+            ctx.fillRect(bx + 4, by + 6, 10, 3);
+            ctx.fillRect(bx + 8, by + 3, 4, 10);
+          } else if (it.type === 'magnet') {
+            ctx.fillStyle = '#2ec4b6';
+            ctx.fillRect(bx, by, 18, 18);
+            ctx.fillStyle = '#e63946';
+            ctx.fillRect(bx + 3, by + 3, 4, 12);
+            ctx.fillRect(bx + 11, by + 3, 4, 12);
+            ctx.fillStyle = '#e63946';
+            ctx.fillRect(bx + 3, by + 11, 12, 4);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(bx + 3, by + 3, 4, 3);
+            ctx.fillRect(bx + 11, by + 3, 4, 3);
+          }
+        });
+
+        // Draw Obstacles
+        obstacles.forEach(o => {
+          const ox = Math.floor(o.x);
+          const oy = Math.floor(o.y);
+          if (o.type === 'cone') {
+            ctx.fillStyle = '#ff6b1a';
+            ctx.fillRect(ox + 6, oy, 4, 6);
+            ctx.fillRect(ox + 4, oy + 6, 8, 6);
+            ctx.fillRect(ox + 2, oy + 12, 12, 8);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(ox + 4, oy + 8, 8, 3);
+            ctx.fillStyle = '#2c241b';
+            ctx.fillRect(ox, oy + 20, 16, 3);
+          } else if (o.type === 'puddle') {
+            ctx.fillStyle = '#38a3d1';
+            ctx.fillRect(ox + 2, oy, o.w - 4, 6);
+            ctx.fillStyle = '#90e0ef';
+            ctx.fillRect(ox + 6, oy + 1, 10, 2);
+          } else if (o.type === 'bike') {
+            ctx.fillStyle = '#2c241b';
+            ctx.fillRect(ox, oy + 14, 10, 10);
+            ctx.fillRect(ox + 18, oy + 14, 10, 10);
+            ctx.fillStyle = '#e63946';
+            ctx.fillRect(ox + 4, oy + 10, 18, 4);
+            ctx.fillRect(ox + 16, oy + 2, 4, 12);
+            ctx.fillStyle = '#6c757d';
+            ctx.fillRect(ox + 2, oy + 16, 6, 6);
+            ctx.fillRect(ox + 20, oy + 16, 6, 6);
+          } else if (o.type === 'crow') {
+            const flap = Math.sin(o.phase) > 0;
+            ctx.fillStyle = '#1b1d26';
+            ctx.fillRect(ox + 4, oy + 6, 16, 8);
+            ctx.fillRect(ox, oy + 8, 5, 4);
+            ctx.fillStyle = '#ffbe0b';
+            ctx.fillRect(ox - 2, oy + 10, 3, 2); // beak
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(ox + 4, oy + 8, 2, 2); // eye
+            ctx.fillStyle = '#2f3542';
+            if (flap) {
+              ctx.fillRect(ox + 8, oy, 10, 6);
+            } else {
+              ctx.fillRect(ox + 8, oy + 12, 10, 5);
+            }
+          }
+        });
+
+        // Draw Dog
+        const activeSkin = getActiveSkin();
+        const blink = invulnTimer > 0 && Math.floor(animTime * 14) % 2 === 0;
+        if (!blink) {
+          drawDogSprite(ctx, activeSkin, dog.x, dog.y, dog.frame, !dog.onGround, 1.0, 1);
+        }
+
+        // Dash aura ring
+        if (dashTimer > 0) {
+          ctx.strokeStyle = '#ffbe0b';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(Math.floor(dog.x - 4), Math.floor(dog.y - 32), 40, 34);
+        }
+
+        // Particles
+        particles.forEach(p => {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
+        });
+        ctx.globalAlpha = 1;
+
+        // Floating Score Popups
+        ctx.font = 'bold 10px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        popups.forEach(pop => {
+          ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+          ctx.fillStyle = '#2c241b';
+          ctx.fillText(pop.text, Math.floor(pop.x) + 1, Math.floor(pop.y) + 1);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, Math.floor(pop.x), Math.floor(pop.y));
+        });
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // MAIN LOOP
+      // ============================================================
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // ============================================================
+      // SKIN SELECTOR UI
+      // ============================================================
+      function openSkinModal() {
+        skinTotalText.textContent = saveData.totalScore.toLocaleString();
+        skinList.innerHTML = '';
+
+        SKINS.forEach(skin => {
+          const isUnlocked = saveData.unlocked.includes(skin.id);
+          const isSelected = saveData.selected === skin.id;
+
+          const card = document.createElement('div');
+          card.className = `skin-card ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked' : ''}`;
+
+          const preview = document.createElement('canvas');
+          preview.width = 56;
+          preview.height = 44;
+          preview.className = 'skin-preview';
+          const pctx = preview.getContext('2d');
+          pctx.imageSmoothingEnabled = false;
+          drawDogSprite(pctx, skin, 10, 36, 0, false, 1.15, isUnlocked ? 1 : 0.45);
+
+          const info = document.createElement('div');
+          info.className = 'skin-info';
+          info.innerHTML = `<div class="skin-name">${skin.name}</div>
+            <div class="skin-req">${isUnlocked ? '解放済み' : `累積 ${skin.req.toLocaleString()} pt で解放`}</div>`;
+
+          const badge = document.createElement('div');
+          badge.className = `skin-badge ${!isUnlocked ? 'lock' : isSelected ? '' : 'use'}`;
+          badge.textContent = !isUnlocked ? 'LOCK' : isSelected ? 'ON' : 'SELECT';
+
+          card.appendChild(preview);
+          card.appendChild(info);
+          card.appendChild(badge);
+
+          if (isUnlocked) {
+            card.addEventListener('click', () => {
+              saveData.selected = skin.id;
+              writeSave();
+              audio.unlock();
+              audio.playTreat();
+              openSkinModal();
+            });
+          }
+
+          skinList.appendChild(card);
+        });
+
+        skinOverlay.classList.remove('hidden');
+      }
+
+      // ============================================================
+      // EVENTS
+      // ============================================================
+      window.addEventListener('resize', resizeCanvas);
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (gameState === 'playing') {
+          e.preventDefault();
+          jump();
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+          if (gameState === 'playing') {
+            e.preventDefault();
+            jump();
+          } else if (gameState === 'title' && skinOverlay.classList.contains('hidden')) {
+            e.preventDefault();
+            startGame();
+          }
+        }
+      });
+
+      document.getElementById('playBtn').addEventListener('click', startGame);
+      document.getElementById('retryBtn').addEventListener('click', startGame);
+      document.getElementById('openSkinBtn').addEventListener('click', () => { audio.unlock(); openSkinModal(); });
+      document.getElementById('goSkinBtn').addEventListener('click', () => { audio.unlock(); openSkinModal(); });
+      document.getElementById('closeSkinBtn').addEventListener('click', () => skinOverlay.classList.add('hidden'));
+      document.getElementById('backTitleBtn').addEventListener('click', () => {
+        gameState = 'title';
+        gameOverOverlay.classList.add('hidden');
+        titleOverlay.classList.remove('hidden');
+        updateTitleStats();
+      });
+
+      const toggleMute = (e) => {
+        e.stopPropagation();
+        audio.unlock();
+        audio.setMuted(!audio.muted);
+        syncMuteButtons();
+      };
+      hudMuteBtn.addEventListener('click', toggleMute);
+      titleMuteBtn.addEventListener('click', toggleMute);
+
+      // Boot
+      window.addEventListener('load', () => {
+        initScenery();
+        resizeCanvas();
+        syncMuteButtons();
+        updateTitleStats();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
